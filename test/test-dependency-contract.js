@@ -38,7 +38,7 @@ test('markdown-it 15 exposes the required post-inline parser contract', () => {
   assert.equal(inline.children[0].meta.label, 'REF')
 })
 
-test('figure 0.21 public numbering subpath exposes four frozen APIs', () => {
+test('figure public numbering subpath exposes four frozen APIs', () => {
   for (const value of [
     createFigureCaptionCounterKeyResolver,
     createFigureCaptionNumberCodec,
@@ -161,9 +161,9 @@ test('every production import is a direct dependency', () => {
   }
 })
 
-test('installed runtime dependency versions match the audited 0.4 contract', () => {
+test('installed runtime dependency versions match the audited contract', () => {
   const versions = [
-    ['@peaceroad/markdown-it-figure-with-p-caption', '0.21.0'],
+    ['@peaceroad/markdown-it-figure-with-p-caption', '0.23.0'],
     ['js-yaml', '5.4.1'],
     ['markdown-it', '15.0.1'],
     ['markdown-it-front-matter', '0.2.4'],

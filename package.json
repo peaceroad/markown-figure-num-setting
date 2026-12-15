@@ -1,6 +1,6 @@
 {
   "name": "@peaceroad/markown-figure-num-setting",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Number p-captions-compatible Markdown captions with figure-scoped semantics.",
   "type": "module",
   "main": "index.js",
@@ -8,6 +8,7 @@
   "files": [
     "index.js",
     "lib/",
+    "docs/",
     "README.md",
     "LICENSE"
   ],
@@ -28,7 +29,7 @@
   },
   "homepage": "https://github.com/peaceroad/markown-figure-num-setting#readme",
   "dependencies": {
-    "@peaceroad/markdown-it-figure-with-p-caption": "^0.21.0",
+    "@peaceroad/markdown-it-figure-with-p-caption": "^0.23.0",
     "js-yaml": "^5.4.1",
     "markdown-it": "^15.0.1",
     "markdown-it-front-matter": "^0.2.4",

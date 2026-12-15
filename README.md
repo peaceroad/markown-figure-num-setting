@@ -1,10 +1,13 @@
 # markown-figure-num-setting
 
-Number p-captions-compatible caption paragraphs directly in Markdown source.
+Insert numbers into caption paragraphs in Markdown source. The editor
+preserves existing numbers and the original image syntax. It uses
+`p7d-markdown-it-p-captions` for label recognition and the public numbering
+API from `@peaceroad/markdown-it-figure-with-p-caption` 0.23.x.
 
-Version 0.4.0 is a breaking rewrite. It uses markdown-it structure,
-`p7d-markdown-it-p-captions` decisions, and the public numbering API from
-`@peaceroad/markdown-it-figure-with-p-caption`.
+**Changed in 0.6.0:** Frontmatter can replace the enabled marks, and
+automatic image captions can advance the figure counter. See the
+[migration guide](docs/migration.md) before updating existing manuscripts.
 
 ## Install
 
@@ -15,11 +18,11 @@ npm install @peaceroad/markown-figure-num-setting
 ## Basic API
 
 ```js
-import {
-  setFigureCaptionNumbers,
-} from '@peaceroad/markown-figure-num-setting'
+import { setFigureCaptionNumbers } from '@peaceroad/markown-figure-num-setting'
 
-const output = setFigureCaptionNumbers(markdownSource, options)
+const source = 'Figure. First caption\n\nTable. Measurements'
+const output = setFigureCaptionNumbers(source, { marks: ['img', 'table'] })
+// 'Figure 1. First caption\n\nTable 1. Measurements'
 ```
 
 The default export references the same function:
@@ -110,8 +113,8 @@ An empty array explicitly disables numbering:
 setFigureCaptionNumbers(source, { marks: [] })
 ```
 
-When `marks: []` is used and `numbering` is omitted, the function validates
-options and returns the original source without parsing Markdown.
+An empty marks array returns the source after option validation, without
+parsing Markdown or frontmatter. Document settings cannot re-enable it.
 
 ### `languages`
 
@@ -169,29 +172,53 @@ be integers from 1 through 6. Repeated semantic scopes may `continue` or
 
 ### Frontmatter
 
-Document-leading YAML frontmatter is separated with
-`markdown-it-front-matter` and parsed with `js-yaml` by default.
+Place YAML at the start of the Markdown document. The editor reads it with
+`markdown-it-front-matter` and `js-yaml` and preserves the original YAML
+in the output. Settings apply to one call.
 
 ```yaml
 ---
-title: "Chapter 1: Introduction"
-figure-caption-numbering:
-  scope: auto
-  separator: "."
+title: "Chapter 2: Results"
+caption.source: alt
+caption.label.number: [img, table]
+caption.label.scope: auto
+caption.label.separator: "-"
 ---
 ```
 
-Dotted fields are also supported:
+The equivalent nested form is:
 
 ```yaml
 ---
-figure-caption-numbering.scope: document
-figure-caption-numbering.separator: "-"
+title: "Chapter 2: Results"
+caption:
+  source: alt
+  label:
+    number: [img, table]
+    scope: auto
+    separator: "-"
 ---
 ```
 
-Nested and dotted forms may configure different fields. Defining the same
-logical field twice throws.
+- `caption.source` selects `alt` or `title` as the fallback for
+  [automatic image captions](#automatic-image-captions). It does not
+  enable image numbering on its own.
+- `caption.label.number` replaces the entire non-empty `marks` list.
+  Use `img`, `table`, or a list containing either or both, without duplicates.
+  An empty list is invalid here. To disable the editor, pass `marks: []`
+  in JavaScript.
+- `caption.label.scope` accepts `auto` or `document`. With automatic scope,
+  the example above starts at `Figure 2-1.` and `Table 2-1.`. Document
+  scope starts at `Figure 1.` and `Table 1.`. If the caller sets
+  `numbering.scope` to `'document'` or passes `numbering: null`, frontmatter
+  cannot turn chapter prefixes back on.
+- `caption.label.separator` accepts `.` or `-`. It affects scoped numbers only.
+
+Legacy `figure-caption-numbering.scope` and
+`figure-caption-numbering.separator` fields still work as dotted keys or
+nested mappings. Use one spelling per field. For example, defining both
+`caption.label.scope` and `figure-caption-numbering.scope` under automatic
+numbering raises an error before any edits.
 
 Supply a custom synchronous parser when another metadata format or YAML policy
 is required:
@@ -284,34 +311,45 @@ or prove adjacency to an image, table, fence, or other figure candidate.
 Production modules do not use Node-only APIs, so bundlers can target browser
 and VS Code web environments.
 
-## Image alt text
+## Automatic image captions
 
-Version 0.4.0 does not rewrite image alt text. The old nearest-line heuristic
-was intentionally removed because it could not prove a one-to-one structural
-relationship between a caption and an image.
+When `img` is enabled, an image-only paragraph can advance the figure
+counter without inserting a number into the image itself.
 
-`imageAlt: false` is accepted as an explicit future-facing setting.
-`imageAlt: true` throws until a structural source-span implementation is
-available.
+```md
+---
+caption.source: alt
+---
+![First image](first.png)
 
-## Migration from 0.3
+![Second image](second.png)
 
-| 0.3 option/behavior | 0.4 replacement |
-| --- | --- |
-| `img: true` | `marks: ['img']` |
-| `table: true` | Include `table` in `marks` |
-| `'pre-code': true` | Include `code` or `pre-code` in `marks` |
-| `'pre-samp': true` | Include `samp` or `pre-samp` in `marks` |
-| `video: true` | Include `video` in `marks` |
-| `labelMarkMap` | Put the preferred mark earlier in `marks` |
-| `setNumberAlt`, `setImgAlt`, `noSetAlt` | Removed; alt text is not rewritten |
-| `blockquote`, `slide`, `audio` marks | Not supported by the initial 0.4 source editor |
-| Non-string input returned unchanged | Non-string input throws `TypeError` |
-| Existing numbers were renumbered | Existing numbers are preserved and may seed counters |
-| Document-wide default | Automatic frontmatter/H1 scope by default |
+Figure. Second caption
+```
 
-Legacy and unknown options throw with migration guidance rather than being
-silently ignored.
+Only the last line changes, to `Figure 2. Second caption`. The first image
+reserves number 1 from its alt text. The second image uses the adjacent
+caption, so it counts once.
+
+The editor looks for a caption in this order:
+
+1. An available caption paragraph immediately before the image, then one
+   immediately after it. Two images cannot claim the same paragraph.
+2. Alt text with a recognized label, such as `Figure. First image`.
+3. Non-empty alt text when `caption.source: alt` is set.
+4. A title with a recognized label.
+5. A non-empty title when `caption.source: title` is set.
+
+Only the first image in a group supplies the automatic caption. Spaces,
+soft line breaks and trailing attributes such as `{.wide #sample}` are
+supported. Trailing prose, empty attribute blocks such as `{}` and hidden
+paragraphs in tight lists do not qualify. A compatible explicit number
+in the selected text seeds the counter.
+
+The editor preserves alt text, titles, reference definitions and inline
+markup. `imageAlt: true` remains unsupported. The renderer's
+`autoCaptionInlineMarkdown` option controls HTML formatting and is not a
+source editor option.
 
 ## Responsibility boundaries
 

@@ -2,7 +2,8 @@
 
 ## Scope
 
-These notes cover the 0.4+ Markdown source editor implementation.
+This package inserts numbers into Markdown caption paragraphs. Image
+attributes can affect counters but are never edit targets.
 
 ## Responsibility boundaries
 
@@ -29,10 +30,12 @@ These notes cover the 0.4+ Markdown source editor implementation.
 4. Parse document-leading raw frontmatter with a safe parser and place the
    plain-object result in `state.env.frontmatter` before creating the figure
    scope timeline. Keep the js-yaml schema and alias/depth limits explicit.
-5. Select enabled marks in configured order with
-   `analyzeCaptionStart(..., { allowedMarks })`.
-6. Confirm each paragraph with `analyzeCaptionParagraph()` and require the two
-   analyses to agree on mark, label, and matched text.
+   Resolve `caption.source` and `caption.label.number` per invocation.
+   Leave scope, separator and legacy field handling to the figure timeline.
+5. Use `analyzeCaptionStart()` with `preferredMark` for one mark or
+   `allowedMarks` in configured order for several marks.
+6. Confirm editable paragraphs with `analyzeCaptionParagraph()`. Require
+   both analyses to agree on mark, label and matched text.
 7. Collect source-relative candidates without mutating tokens, inline
    children, decisions, contexts, or user env data.
 8. Plan counters by `counterKey` and branded `sequenceKey`. Preserve explicit
@@ -41,6 +44,21 @@ These notes cover the 0.4+ Markdown source editor implementation.
 9. Validate every generated number and edit range, reject duplicates and
    overlaps, then rebuild the original source once.
 10. Return the original source on a no-op or structurally unsafe mapping.
+
+## Automatic image captions
+
+- In `lib/transform.js`, collect automatic captions only for enabled `img`.
+  Use `insertion: null` for counter-only candidates. They advance or seed
+  the same scoped counter as editable captions. Alone they require no rebuild.
+- Check the first image of a visible image-only paragraph. Allow spaces,
+  soft breaks and valid trailing attributes. Reject empty attribute blocks
+  and trailing prose. Keep tight-list guards separate from loose-list images.
+- Prefer an unclaimed preceding caption, then a following one. Reuse the
+  paragraph decision only for the same token index and mark. Keep this
+  state local to the scan. Preserve configured priority for shared labels.
+- Try labelled alt, alt fallback, labelled title, then title fallback.
+  Use p-captions for generated labels. Keep markup and reference definitions
+  intact. HTML formatting belongs to the renderer.
 
 ## Source safety
 
@@ -62,7 +80,11 @@ These notes cover the 0.4+ Markdown source editor implementation.
   export.
 - Reject non-string source, legacy options, and unknown properties.
 - Delegate `marks` alias normalization to p-captions.
-- Delegate numbering values and semantics to the figure public normalizer.
+- In `lib/options.js`, accept dotted and nested forms and reject duplicate
+  definitions. `caption.source` selects `alt` or `title`. `caption.label.number`
+  replaces non-empty marks with `img`, `table` or both, each at most once.
+  Never mutate caller arrays or cached defaults.
+- Delegate scope and separator semantics to the public figure API.
 - Keep `marks: []` as the only numbering-disable switch.
 - Require custom frontmatter parsers to be synchronous, pure, and
   plain-object-returning.
@@ -76,6 +98,11 @@ These notes cover the 0.4+ Markdown source editor implementation.
 - Keep the markdown-it 15 contract test for the post-inline `StateCore`,
   stripped reference definitions, and reference-label metadata; keep linkify
   disabled unless source-mapping behavior is re-audited.
+- Cover document overrides and disabled parsing in `test/test-frontmatter.js`
+  and `test/test-options.js`. In `test/test-differential.js` compare with the
+  installed figure renderer using equivalent parsed metadata. Check exact
+  source preservation and repeat transforms for adjacent captions, grouped
+  images, references, attributes, list boundaries and explicit numbers.
 - Keep the mixed CRLF/LF regression as an inline string assertion.
 - Benchmark caption-free input, dense captions, many scopes, shared samp
   series, mixed line endings, document scope, automatic scope, and disabled
@@ -83,6 +110,12 @@ These notes cover the 0.4+ Markdown source editor implementation.
 - Verify that disabled marks skip parsing, no-op output is not rebuilt, source
   is reconstructed once, regexes are not compiled per caption, and dependency
   caches are reused.
+
+## Documentation
+
+- Keep current usage and a short compatibility summary in README.md. Keep
+  version-specific migration steps in docs/migration.md and ship the guide
+  in the npm package. Check both links and package contents after moving it.
 
 ## Final validation
 

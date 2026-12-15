@@ -218,3 +218,28 @@ test('custom parser is not invoked when the document has no frontmatter', () => 
   )
   assert.equal(calls, 0)
 })
+
+test('caption.label.number replaces configured marks for one transform only', () => {
+  const body = 'Figure. Image\n\nTable. Data\n\nCode. Example'
+  const options = { marks: ['img', 'code'] }
+  for (const field of ['caption.label.number: table', 'caption: { label: { number: [table] } }']) {
+    const header = '---\ntitle: Chapter 3\n' + field + '\ncaption.label.separator: "-"\n---\n'
+    assert.equal(transform(header + body, options), header + body.replace('Table.', 'Table 3-1.'))
+    assert.equal(transform(header + body, { marks: [] }), header + body)
+  }
+  assert.equal(transform(body, options), 'Figure 1. Image\n\nTable. Data\n\nCode 1. Example')
+  const header = '---\ncaption.label.number: [img, table]\ncaption.label.scope: document\ntitle: Chapter 4\n---\n'
+  assert.equal(transform(header + body), header + 'Figure 1. Image\n\nTable 1. Data\n\nCode. Example')
+})
+
+test('rejects invalid caption fields and duplicate settings before editing', () => {
+  for (const field of [
+    'caption.label.number: []', 'caption.label.number: [img, img]',
+    'caption.label.number: code', 'caption.label.number: null', 'caption.source: body',
+    'caption.source: alt\ncaption: { source: title }',
+    'caption.label.number: img\ncaption: { label: { number: table } }',
+    'caption.label.scope: auto\nfigure-caption-numbering.scope: document',
+  ]) {
+    assert.throws(() => transform('---\n' + field + '\n---\nFigure. Caption'), /caption|defined more than once/)
+  }
+})
