@@ -106,7 +106,93 @@ test('labelled images seed the figure counter without a fallback setting', () =>
   assert.equal(transform(source), source.replace('Figure. Next', 'Figure 4. Next'))
 })
 
-test('scoped automatic captions and frontmatter targets match figure 0.23', () => {
+test('image groups reserve at most one number under the same renderer options', () => {
+  const explicit = '![図1　前](a.png) ![図2　後](b.png)'
+  const partial = '![図　前](a.png) ![](b.png) ![後](c.png)'
+  const noPosition = Object.freeze({ position: false, nested: false })
+  for (const [multipleImageCaptions, group, next, field] of [
+    [false, explicit, 2],
+    [{}, explicit, 1],
+    [{ combine: false }, partial, 2],
+    [true, explicit, 1],
+    [true, partial, 1],
+    [noPosition, '![図6　前](a.png) ![中](b.png) ![](c.png)', 1],
+    [true, '![図6　前](a.png) ![後](b.png){.wide}', 7],
+    [true, '![図　前](a.png)\n![図　後](b.png)', 2],
+    [true, '![図　全体](a.png) ![](b.png) ![](c.png)', 2],
+    [true, '![Figure.](a.png) ![After](b.png)', 1],
+    [true, '![Figure. Before](a.png) ![Figure.](b.png)', 1],
+    [true, '![Figure.](a.png){.wide}', 2],
+    [true, '![前](a.png) ![図8　後](b.png)', 1, 'alt'],
+    [true, '![前](a.png "Figure 4. A") ![図8　後](b.png "B")', 5],
+    [true, '![前](a.png "Figure 4. A") ![図8　後](b.png "B")', 1, 'alt'],
+    [true, '![前][a] ![後][b]\n\n[a]: a.png "A"\n[b]: b.png "Figure 4. B"', 1, 'title'],
+    [true, '![図　前][図　A] ![後][b]\n\n[図 A]: a.png\n[b]: b.png', 1],
+    [true, '![図　前][図　A] ![後][b]\n\n[図　A]: a.png\n[b]: b.png', 2],
+  ]) {
+    const header = field ? '---\ncaption.source: ' + field + '\n---\n' : ''
+    const body = group + '\n\nText.\n\nFigure. Next\n\n![](next.png)'
+    const options = { multipleImageCaptions }
+    const output = transform(header + body, options)
+    assert.equal(output, header + body.replace('Figure. Next', 'Figure ' + next + '. Next'), group)
+    assert.equal(transform(output, options), output)
+    const md = new MarkdownIt().use(figureWithCaption, { ...options, autoLabelNumber: true })
+    const env = { frontmatter: field ? { 'caption.source': field } : {} }
+    const html = md.render(body, env)
+    assert.equal(extractLabels(html).at(-1), 'Figure ' + next, group)
+    assert.equal(md.render(output.slice(header.length), env), html, group)
+  }
+})
+
+test('a standalone HTML comment keeps the next caption with its own image', () => {
+  const options = { multipleImageCaptions: true }
+  const md = new MarkdownIt({ html: true }).use(figureWithCaption, {
+    ...options, autoLabelNumber: true,
+  })
+  for (const gap of ['\n', '\n\n']) {
+    const group = '![図　前](a.png) ![後](b.png)'
+    const source = group + gap + '<!---->' + gap + '図　次\n\n![](c.png)'
+    const output = transform(source, options)
+    assert.equal(output, source.replace('図　次', '図2　次'))
+    const html = md.render(source)
+    assert.deepEqual(extractLabels(html), ['図1', '図2'])
+    assert.equal(md.render(output), html)
+  }
+})
+
+test('frontmatter can enable group checks for this invocation only', () => {
+  const options = { marks: ['table'], multipleImageCaptions: true }
+  const body = '# Chapter 2\n\n![A](a.png) ![Figure 3. B](b.png)\n\nText.\n\nFigure. Next\n\n![](c.png)'
+  const header = '---\ncaption.label.number: img\ncaption.source: alt\n---\n'
+  const output = transform(header + body, options)
+  assert.equal(output, header + body.replace('Figure. Next', 'Figure 2.1. Next'))
+  assert.equal(transform(body, options), body)
+  const md = new MarkdownIt().use(figureWithCaption, {
+    multipleImageCaptions: true, autoLabelNumberSets: options.marks,
+  })
+  const meta = { 'caption.label.number': 'img', 'caption.source': 'alt' }
+  assert.equal(extractLabels(md.render(body, { frontmatter: meta })).at(-1), 'Figure 2.1')
+})
+
+test('only the group paragraph counts with nested figures and image links', () => {
+  const images = '![A](a.png "Figure. Before") ![B](b.png "Figure. After")'
+  const options = { multipleImageCaptions: true }
+  const md = new MarkdownIt().use(figureWithCaption, {
+    ...options, autoLabelNumber: true, imageLink: true,
+  })
+  for (const group of ['Figure. Pair\n\n' + images, images + '\n\nFigure. Pair']) {
+    const source = '# Chapter 2\r\n\r\n' + group + '\n\nText.\n\nFigure. Next\n\n![](next.png)'
+    const output = transform(source, options)
+    assert.equal(output, source.replace('Figure. Pair', 'Figure 2.1. Pair')
+      .replace('Figure. Next', 'Figure 2.2. Next'))
+    assert.equal(transform(output, options), output)
+    const html = md.render(source)
+    assert.equal(md.render(output), html)
+    assert.equal(html.match(/<figure /g).length, 4)
+  }
+})
+
+test('scoped automatic captions and frontmatter targets match the figure renderer', () => {
   const meta = {
     title: 'Chapter 2',
     'caption.source': 'alt',

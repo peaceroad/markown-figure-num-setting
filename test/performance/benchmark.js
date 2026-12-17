@@ -78,6 +78,11 @@ const scenarios = [
     source: buildCorpus({ captions: true, explicit: true }),
   },
   {
+    name: 'combined-image-captions/automatic',
+    options: { multipleImageCaptions: true },
+    source: '![図　前](a.png) ![後](b.png)\n\nText.\n\n'.repeat(500) + 'Figure. Next',
+  },
+  {
     name: 'marks-disabled',
     options: { marks: [] },
     source: buildCorpus({ captions: true, chapters: true }),

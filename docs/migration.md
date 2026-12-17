@@ -2,6 +2,19 @@
 
 [Back to the README](../README.md)
 
+## Upgrading from 0.6.0 to 0.7.0
+
+- The editor now uses figure 0.24.x. If the renderer enables
+  `multipleImageCaptions`, pass the same setting to the editor. The default
+  still counts the first image. With combination enabled, a later explicit
+  number or a partially populated group can leave the next figure number
+  lower than in 0.6.0. Review numbers already inserted into the source,
+  since existing numbers are preserved.
+- The minimum markdown-it version is 15.1.0. When moving from 15.0.x,
+  check references that mix ASCII and ideographic spaces. For example,
+  `![Figure. Sample][図　A]` no longer matches `[図 A]: image.png`. Use
+  matching spaces on both sides so the image can participate in numbering.
+
 ## Upgrading from 0.5.0 to 0.6.0
 
 Two changes can affect previously unnumbered paragraphs:

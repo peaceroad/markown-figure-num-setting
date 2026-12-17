@@ -50,9 +50,15 @@ attributes can affect counters but are never edit targets.
 - In `lib/transform.js`, collect automatic captions only for enabled `img`.
   Use `insertion: null` for counter-only candidates. They advance or seed
   the same scoped counter as editable captions. Alone they require no rebuild.
-- Check the first image of a visible image-only paragraph. Allow spaces,
-  soft breaks and valid trailing attributes. Reject empty attribute blocks
-  and trailing prose. Keep tight-list guards separate from loose-list images.
+- Use the first image of a visible image-only paragraph to choose the
+  caption source. With `multipleImageCaptions` enabled, validate the rest
+  against that field only. Accept a shared first caption or a complete
+  group. Reject label-only captions, later numbers and partial groups.
+  The renderer's `nested` and `position` flags never affect the counter.
+  Count an adjacent group paragraph once and skip child captions.
+- Allow spaces, soft breaks and valid trailing attributes. Reject empty
+  attribute blocks and trailing prose. Keep tight-list guards separate
+  from loose-list images.
 - Prefer an unclaimed preceding caption, then a following one. Reuse the
   paragraph decision only for the same token index and mark. Keep this
   state local to the scan. Preserve configured priority for shared labels.

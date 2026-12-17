@@ -3,11 +3,11 @@
 Insert numbers into caption paragraphs in Markdown source. The editor
 preserves existing numbers and the original image syntax. It uses
 `p7d-markdown-it-p-captions` for label recognition and the public numbering
-API from `@peaceroad/markdown-it-figure-with-p-caption` 0.23.x.
+API from `@peaceroad/markdown-it-figure-with-p-caption` 0.24.x.
 
-**Changed in 0.6.0:** Frontmatter can replace the enabled marks, and
-automatic image captions can advance the figure counter. See the
-[migration guide](docs/migration.md) before updating existing manuscripts.
+Version 0.7.0 adds the experimental [`multipleImageCaptions`](#multipleimagecaptions)
+option. See the [migration guide](docs/migration.md) for changes to reference
+matching and grouped image numbering.
 
 ## Install
 
@@ -82,6 +82,7 @@ setFigureCaptionNumbers(source, {
   frontmatter: {
     parse: parseFrontmatter,
   },
+  multipleImageCaptions: false,
   imageAlt: false,
 })
 ```
@@ -340,7 +341,7 @@ The editor looks for a caption in this order:
 4. A title with a recognized label.
 5. A non-empty title when `caption.source: title` is set.
 
-Only the first image in a group supplies the automatic caption. Spaces,
+By default, only the first image supplies the automatic caption. Spaces,
 soft line breaks and trailing attributes such as `{.wide #sample}` are
 supported. Trailing prose, empty attribute blocks such as `{}` and hidden
 paragraphs in tight lists do not qualify. A compatible explicit number
@@ -350,6 +351,37 @@ The editor preserves alt text, titles, reference definitions and inline
 markup. `imageAlt: true` remains unsupported. The renderer's
 `autoCaptionInlineMarkdown` option controls HTML formatting and is not a
 source editor option.
+
+### `multipleImageCaptions`
+
+Pass the same value to the source editor and figure renderer. The default
+is `false`. With `true`, a group can reserve at most one figure number.
+
+```js
+const options = { multipleImageCaptions: true }
+const source = '![図1　変更前](before.png) ![図2　変更後](after.png)\n\n本文\n\n図　次の画像'
+const output = setFigureCaptionNumbers(source, options)
+// The last line becomes 図1　次の画像
+```
+
+Here the second image has its own number, so the renderer skips the combined
+caption and the editor leaves the counter unchanged. Separate independently
+numbered images with a blank line.
+
+- An adjacent caption paragraph counts once, even with nested figures.
+  If the following caption belongs to the next image, place `<!---->`
+  on its own line between the group and that caption. Enable `html: true`
+  in the renderer so it recognizes the comment as a block boundary.
+- Otherwise the first image selects alt or title as described above. A
+  caption on the first image alone can serve the whole group. If later
+  images also supply text in that field, all must do so. Only the first
+  image may supply a number. A label without a body prevents combination.
+- The object form accepts the boolean flags `combine`, `nested` and `position`.
+  Omitted flags default to `true`. Only `combine` affects numbering.
+  Use `{ combine: false }` to keep the first-image behavior.
+
+The editor leaves image attributes unchanged. Pass `imageLink` only to the
+renderer.
 
 ## Responsibility boundaries
 

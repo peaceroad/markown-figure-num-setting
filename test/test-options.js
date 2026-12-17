@@ -156,6 +156,28 @@ test('languages must be an array when explicitly supplied', () => {
   )
 })
 
+test('multipleImageCaptions validates renderer flags even when numbering is disabled', () => {
+  for (const value of [null, undefined, 'true', [], new Date(), { combine: 1 },
+    { nested: null }, { position: 'left' }, { typo: true }]) {
+    assert.throws(() => transform('', {
+      marks: [], multipleImageCaptions: value,
+    }), /multipleImageCaptions/)
+  }
+})
+
+test('group options use the same value for validation and numbering', () => {
+  let reads = 0
+  const multipleImageCaptions = {
+    get combine() {
+      reads++
+      return false
+    },
+  }
+  const source = '![Figure 4. A](a.png) ![Figure 5. B](b.png)\n\n<!---->\n\nFigure. Next'
+  assert.equal(transform(source, { multipleImageCaptions }), source.replace('Figure. Next', 'Figure 5. Next'))
+  assert.equal(reads, 1)
+})
+
 test('imageAlt reserves only the safe disabled value', () => {
   assert.equal(
     transform('Figure. A', { imageAlt: false, numbering: { scope: 'document' } }),

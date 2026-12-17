@@ -149,6 +149,18 @@ test('line offset table can be extended without scanning trailing source', () =>
   assert.deepEqual(offsets, [0, 3, 5])
 })
 
+test('source edits stay ordered without copying or mutating the input', () => {
+  const first = { start: 0, end: 0, expected: '', replacement: 'A' }
+  const last = { start: 2, end: 2, expected: '', replacement: 'B' }
+  const ordered = Object.freeze([first, last])
+  assert.equal(validateAndSortEdits('xy', ordered), ordered)
+  assert.equal(rebuildSource('xy', Object.freeze([last, first])), 'AxyB')
+  assert.throws(() => validateAndSortEdits('xy', [last, null, first]), /invalid or stale/)
+  assert.throws(() => validateAndSortEdits('xy', [
+    first, { start: 0, end: 1, expected: 'x', replacement: 'B' },
+  ]), /overlap/)
+})
+
 test('edit validation rejects stale, duplicate, overlapping, and out-of-range edits', () => {
   assert.throws(
     () => validateAndSortEdits('abc', [{
