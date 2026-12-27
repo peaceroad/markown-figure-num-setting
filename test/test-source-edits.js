@@ -3,6 +3,7 @@ import test from 'node:test'
 import { setFigureCaptionNumbers as transform } from '../index.js'
 import {
   extendLineStartOffsets,
+  locateCaptionLabelInsertion,
   rebuildSource,
   validateAndSortEdits,
 } from '../lib/source-edits.js'
@@ -50,6 +51,26 @@ test('supports a structurally parsed blockquote caption', () => {
     transform('> Figure. Quoted', { numbering: { scope: 'document' } }),
     '> Figure 1. Quoted',
   )
+})
+
+test('caption offsets inspect the container and label only, without crossing line endings', () => {
+  const prefix = '\uFEFF> \t> Figure.'
+  const source = prefix + ' body'.repeat(10000)
+  const decision = { matchedText: 'Figure.', labelText: 'Figure' }
+  const probe = {
+    length: source.length,
+    charCodeAt(index) {
+      assert.ok(index < prefix.length)
+      return source.charCodeAt(index)
+    },
+    startsWith: source.startsWith.bind(source),
+  }
+  assert.equal(locateCaptionLabelInsertion(probe, [0], [0, 1], decision), prefix.length - 1)
+  for (const br of ['\n', '\r', '\r\n']) {
+    const split = 'Figure' + br + '.'
+    assert.equal(locateCaptionLabelInsertion(split, [0], [0, 1], { ...decision, matchedText: split }), null)
+    assert.equal(locateCaptionLabelInsertion('> ' + br + 'Figure.', [0], [0, 1], decision), null)
+  }
 })
 
 test('leaves image alt text unchanged', () => {

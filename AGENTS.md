@@ -56,9 +56,9 @@ attributes can affect counters but are never edit targets.
   group. Reject label-only captions, later numbers and partial groups.
   The renderer's `nested` and `position` flags never affect the counter.
   Count an adjacent group paragraph once and skip child captions.
-- Allow spaces, soft breaks and valid trailing attributes. Reject empty
-  attribute blocks and trailing prose. Keep tight-list guards separate
-  from loose-list images.
+- Allow spaces, soft breaks, image-attached attributes and a final paragraph
+  attribute group. Preserve their original spelling. Reject empty or malformed
+  groups and trailing prose. Keep tight-list guards separate from loose images.
 - Prefer an unclaimed preceding caption, then a following one. Reuse the
   paragraph decision only for the same token index and mark. Keep this
   state local to the scan. Preserve configured priority for shared labels.
@@ -71,8 +71,10 @@ attributes can affect counters but are never edit targets.
 - Preserve BOM, LF, CRLF, mixed line endings, final newline state,
   frontmatter, inline markup, attrs, and untouched whitespace.
 - Treat `token.map` as 0-based and end-exclusive.
-- Require the caption label to exist as leading plain source text after a
-  safely recognized container prefix.
+- Check the container prefix and exact leading label on the mapped line.
+  Stop at the label, keep the body untouched and never cross a line ending.
+- Advance the scope timeline at visible paragraphs. Consume all preceding
+  heading boundaries before counting an image, even if it has no edit.
 - Fail closed for hidden paragraphs, tight-list guards, invalid maps,
   ambiguous prefixes, or unmappable scope boundaries.
 - Do not reconstruct Markdown from renderer output.
@@ -109,6 +111,8 @@ attributes can affect counters but are never edit targets.
   installed figure renderer using equivalent parsed metadata. Check exact
   source preservation and repeat transforms for adjacent captions, grouped
   images, references, attributes, list boundaries and explicit numbers.
+  Render preserved attribute groups with each supported attrs plugin separately.
+  Check the next number as well as the source after a second pass.
 - Keep the mixed CRLF/LF regression as an inline string assertion.
 - Benchmark caption-free input, dense captions, many scopes, shared samp
   series, mixed line endings, document scope, automatic scope, and disabled

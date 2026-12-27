@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import MarkdownIt from 'markdown-it'
+import upstream from 'markdown-it-attrs'
+import fork from '@peaceroad/markdown-it-attrs'
 import figureWithCaption from '@peaceroad/markdown-it-figure-with-p-caption'
 import { setFigureCaptionNumbers as transform } from '../index.js'
 
@@ -15,6 +17,46 @@ const render = (source, options) => (
     .use(figureWithCaption, options)
     .render(source)
 )
+
+test('image and paragraph attributes preserve automatic counts and reference source', () => {
+  const marks = ['img', 'table', 'code']
+  for (const image of [
+    '![Figure. First][img]{#photo .small} {#gallery .wide}',
+    '![Figure. First][img]{#photo .small}\n{#gallery .wide}',
+    '![Figure. First][img]{#photo .small} ![Other](b){.small} {#gallery .wide}',
+  ]) {
+    const source = [
+      '# Chapter 3', image, 'Text', 'Figure. [Next][ref] {#cap .title}', '![A `B`][img]',
+      'Table. Results {#table}', '| A |\n| - |\n| 1 |',
+      'Code. Run {#code}', '~~~js {#snippet .demo}\nrun\n~~~',
+      '[img]: a.png\n[ref]: /url',
+    ].join('\r\n\r\n')
+    const numbered = transform(source, { marks })
+    assert.equal(numbered, source.replace('Figure. [', 'Figure 3.2. [')
+      .replace('Table.', 'Table 3.1.').replace('Code.', 'Code 3.1.'))
+    assert.equal(transform(numbered, { marks }), numbered)
+    for (const attrs of [upstream, fork]) {
+      for (const first of [true, false]) {
+        const md = new MarkdownIt()
+        const filter = { allowedAttributes: ['id'] }
+        if (first) md.use(attrs, filter)
+        md.use(figureWithCaption, { autoLabelNumberSets: marks })
+        if (!first) md.use(attrs, filter)
+        const html = md.render(numbered)
+        assert.deepEqual(extractLabels(html), ['Figure 3.1', 'Figure 3.2', 'Table 3.1', 'Code 3.1'])
+        assert.equal(md.render(source), html)
+        assert.match(html, /<figure class="f-img[^"]*" id="gallery">/)
+        assert.match(html, /<img src="a.png" alt="" id="photo">/)
+        assert.match(html, /<figcaption id="cap">.*<a href="\/url">Next<\/a>/)
+        assert.doesNotMatch(html, /small|wide|demo/)
+      }
+    }
+  }
+  for (const suffix of [' {.one} {.two}', '{.one} text {#fig}', '{.one} {}']) {
+    const source = '![Figure. First](a)' + suffix + '\n\nBody\n\nFigure. Next'
+    assert.equal(transform(source), source.replace('Figure. Next', 'Figure 1. Next'))
+  }
+})
 
 test('source numbering matches figure runtime scope and counter series', () => {
   const source = [

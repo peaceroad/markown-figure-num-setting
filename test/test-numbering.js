@@ -24,6 +24,21 @@ test('default H1 scopes use the figure automatic policy', () => {
   )
 })
 
+test('scopes catch up across non-paragraph blocks before a counter-only image', () => {
+  const src = [
+    '# Chapter 1',
+    '| A |\n| - |\n| text |',
+    '# Chapter 2',
+    '~~~md\nFigure. Code\n~~~',
+    '![Figure. From alt](a){#pic}',
+    '---',
+    'Figure. Editable',
+  ].join('\n\n')
+  const expected = src.replace('Figure. Editable', 'Figure 2.2. Editable')
+  assert.equal(transform(src), expected)
+  assert.equal(transform(expected), expected)
+})
+
 test('H2 is opt-in through the figure policy', () => {
   const source = '## Chapter 2: Detail\n\nFigure. First'
   assert.equal(transform(source), '## Chapter 2: Detail\n\nFigure 1. First')

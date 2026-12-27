@@ -2,6 +2,17 @@
 
 [Back to the README](../README.md)
 
+## Upgrading from 0.7.0 to 0.7.1
+
+An image such as `![Figure. Map](map.png){#photo} {.wide #gallery}` now
+reserves a figure number when image numbering is enabled. The next
+unnumbered caption can therefore receive a higher number. Review any
+numbers already inserted after these images. The editor preserves explicit
+numbers and both attribute groups.
+
+The minimum versions are figure 0.24.1, p-captions 0.26.1, markdown-it
+15.2.2 and js-yaml 5.6.1.
+
 ## Upgrading from 0.6.0 to 0.7.0
 
 - The editor now uses figure 0.24.x. If the renderer enables

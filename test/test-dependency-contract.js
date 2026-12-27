@@ -163,11 +163,11 @@ test('every production import is a direct dependency', () => {
 
 test('installed runtime dependency versions match the audited contract', () => {
   const versions = [
-    ['@peaceroad/markdown-it-figure-with-p-caption', '0.24.0'],
-    ['js-yaml', '5.6.0'],
-    ['markdown-it', '15.1.0'],
+    ['@peaceroad/markdown-it-figure-with-p-caption', '0.24.1'],
+    ['js-yaml', '5.6.1'],
+    ['markdown-it', '15.2.2'],
     ['markdown-it-front-matter', '0.2.4'],
-    ['p7d-markdown-it-p-captions', '0.26.0'],
+    ['p7d-markdown-it-p-captions', '0.26.1'],
   ]
   for (const [packageName, expected] of versions) {
     const installed = JSON.parse(fs.readFileSync(

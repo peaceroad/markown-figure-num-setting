@@ -5,9 +5,9 @@ preserves existing numbers and the original image syntax. It uses
 `p7d-markdown-it-p-captions` for label recognition and the public numbering
 API from `@peaceroad/markdown-it-figure-with-p-caption` 0.24.x.
 
-Version 0.7.0 adds the experimental [`multipleImageCaptions`](#multipleimagecaptions)
-option. See the [migration guide](docs/migration.md) for changes to reference
-matching and grouped image numbering.
+See the [migration guide](docs/migration.md) for changes to numbering with
+image attributes, reference matching and the experimental
+[`multipleImageCaptions`](#multipleimagecaptions) option.
 
 ## Install
 
@@ -316,6 +316,13 @@ and VS Code web environments.
 
 When `img` is enabled, an image-only paragraph can advance the figure
 counter without inserting a number into the image itself.
+
+For example, `![Figure. Map][map]{#photo} {.wide #gallery}` reserves one
+number. The editor preserves both attribute groups and the reference
+definition. It recognizes simple groups for counting and leaves attribute
+parsing and filtering to the renderer. Use either `markdown-it-attrs` or
+`@peaceroad/markdown-it-attrs` there for separate image and figure attributes.
+Custom delimiters and ambiguous groups can produce different counts.
 
 ```md
 ---
