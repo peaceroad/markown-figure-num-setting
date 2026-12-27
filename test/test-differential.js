@@ -88,6 +88,23 @@ test('source numbering matches figure runtime scope and counter series', () => {
   assert.deepEqual(runtimeLabels, ['Figure 1.1', 'Table 1.1', 'Code 1.1'])
 })
 
+test('only visible captions after list fences advance the next number', () => {
+  for (const [mark, info, label] of [['code', 'js', 'Code'], ['samp', 'console', 'Terminal']]) {
+    const marks = [mark]
+    const block = '~~~' + info + '\n  run()\n  ~~~'
+    for (const loose of [false, true]) {
+      const item = '- ' + block + (loose ? '\n\n' : '\n') + '  ' + label + '. Example'
+      const source = [item, '---', label + '. Next', '~~~' + info + '\nx\n~~~'].join('\n\n')
+      const numbered = transform(source, { marks })
+      const expected = loose ? [label + ' 1', label + ' 2'] : [label + ' 1']
+      assert.equal(transform(numbered, { marks }), numbered)
+      const runtime = render(source, { autoLabelNumberSets: marks })
+      assert.deepEqual(extractLabels(runtime), expected)
+      assert.equal(render(numbered, {}), runtime)
+    }
+  }
+})
+
 test('document scope and custom separator match figure runtime', () => {
   const source = [
     '# Chapter 2',

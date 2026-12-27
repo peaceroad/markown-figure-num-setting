@@ -2,6 +2,20 @@
 
 [Back to the README](../README.md)
 
+## Upgrading from 0.7.1 to 0.7.2
+
+The editor now uses the public numbering API from
+`@peaceroad/markdown-it-figure-with-p-caption` 0.25.0 or later in the
+0.25 series. Source numbering and the default `marks: ['img']` are unchanged.
+
+If you also render the Markdown with figure 0.25 and renderer-fence 0.12.0
+or later, check [fence labels and overrides](https://github.com/peaceroad/p7d-markdown-it-figure-with-p-caption/blob/0.25.0/docs/reference.md#code-block).
+Use `Terminal.` for `bash {samp}` and `Code.` for `shell {code}`. A mismatched
+`Code.` paragraph can consume a source number even when the renderer skips it.
+
+In a list item, leave a blank line between a closing fence and its caption.
+Both the editor and figure 0.25 skip hidden paragraphs in tight lists.
+
 ## Upgrading from 0.7.0 to 0.7.1
 
 An image such as `![Figure. Map](map.png){#photo} {.wide #gallery}` now

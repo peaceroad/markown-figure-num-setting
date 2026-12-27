@@ -46,6 +46,19 @@ test('does not treat fenced, indented, HTML, or inline code as captions', () => 
   )
 })
 
+test('fence overrides stay intact and do not change the source label series', () => {
+  const marks = ['code', 'samp']
+  const source = [
+    'Terminal. Output', '~~~bash {samp #out}\n$ pwd\n~~~',
+    'Code. Script', '~~~shell {code #script}\npwd\n~~~',
+    'Code. Standalone',
+  ].join('\n\n')
+  const numbered = transform(source, { marks })
+  assert.equal(numbered, source.replace('Terminal.', 'Terminal 1.')
+    .replace('Code. Script', 'Code 1. Script').replace('Code. Standalone', 'Code 2. Standalone'))
+  assert.equal(transform(numbered, { marks }), numbered)
+})
+
 test('supports a structurally parsed blockquote caption', () => {
   assert.equal(
     transform('> Figure. Quoted', { numbering: { scope: 'document' } }),

@@ -3,10 +3,10 @@
 Insert numbers into caption paragraphs in Markdown source. The editor
 preserves existing numbers and the original image syntax. It uses
 `p7d-markdown-it-p-captions` for label recognition and the public numbering
-API from `@peaceroad/markdown-it-figure-with-p-caption` 0.24.x.
+API from `@peaceroad/markdown-it-figure-with-p-caption` 0.25.x.
 
-See the [migration guide](docs/migration.md) for changes to numbering with
-image attributes, reference matching and the experimental
+See the [migration guide](docs/migration.md) for fence captions, image
+attributes, reference matching and the experimental
 [`multipleImageCaptions`](#multipleimagecaptions) option.
 
 ## Install
@@ -306,8 +306,10 @@ Fenced code, indented code, HTML blocks, and inline code are not numbered.
 The formal p-captions list guards remain authoritative; for example, a guarded
 first list-item paragraph is not edited.
 
-This package selects structurally valid caption paragraphs. It does not require
-or prove adjacency to an image, table, fence, or other figure candidate.
+The editor numbers eligible paragraphs even when they stand alone. With
+`code` or `samp` enabled, the caption label determines the series. The editor
+preserves fence attributes and does not run the fence renderer. To match
+rendered numbering, [choose labels that agree with the fence settings](docs/migration.md#upgrading-from-071-to-072).
 
 Production modules do not use Node-only APIs, so bundlers can target browser
 and VS Code web environments.
